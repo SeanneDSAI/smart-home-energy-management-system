@@ -1,5 +1,5 @@
 """
-Tests for evaluation_charts.py. The charts are drawn from a small hand-made
+Tests for src/evaluation_charts.py. The charts are drawn from a small hand-made
 results dict, so the slow exhaustive search on high_solar never runs here;
 only the quick example scenario is searched for real.
 Run from the repository root:
