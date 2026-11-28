@@ -52,7 +52,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-To check the installation, run the tests with `pytest`. All 113 should pass.
+To check the installation, run the tests with `pytest`. All 123 should pass.
 
 ## System architecture
 
@@ -98,7 +98,7 @@ To check the installation, run the tests with `pytest`. All 113 should pass.
 6. **Visualisation.** The best schedule and the controller's battery log are drawn as charts and combined into a dashboard.
 7. **Evaluation.** Runs every algorithm on every scenario, finds the true optimum by exhaustive search, and charts how close each algorithm gets and how much it saves.
 
-**Known limitation:** the battery controller does not yet take the scheduled flexible appliances into account. It works from the base load and fixed appliances only.
+**Known limitation:** the schedule is chosen without the battery. The searches pick the appliance times first, and the controller then reacts to that schedule, so the battery's savings never change which schedule is picked.
 
 A schedule is a list of start slots, one per flexible appliance, in the order of `problem["names"]`. The CSP and the local search share this format, so `is_valid(problem, schedule)` can check a result from either.
 
@@ -144,6 +144,7 @@ smart-home-energy-management-system/
 ├── tests/                    # what each file covers is under "Tests"
 │   ├── test_knowledge_base.py
 │   ├── test_rules.py
+│   ├── test_controller.py
 │   ├── test_csp.py
 │   ├── test_localsearch.py
 │   ├── test_scheduler.py
@@ -304,12 +305,13 @@ Option 4 in the menu, or `python -m src.visualisation`, writes these to `outputs
 pytest -v
 ```
 
-There are 113 tests:
+There are 123 tests:
 
 | File | Tests | Covers |
 |---|---|---|
 | [tests/test_knowledge_base.py](tests/test_knowledge_base.py) | 15 | Time and slot conversion, wrapping past midnight, graph queries, tariff boundaries, solar and battery, bad input |
 | [tests/test_rules.py](tests/test_rules.py) | 21 | Each rule fires when it should and not otherwise, chaining, explanations, and the controller over a full day: demand, night charging, peak discharge, the battery staying within limits, and a house with no battery |
+| [tests/test_controller.py](tests/test_controller.py) | 10 | The controller on top of the optimised schedule: scheduled appliances count towards demand, a wrong-length schedule is rejected, grid charging never breaks the supply limit, and discharge covers only what the grid would supply, in every scenario |
 | [tests/test_csp.py](tests/test_csp.py) | 30 | Start-time domains (including past midnight), quiet hours, the supply limit with solar, node consistency, MRV, forward checking, backtracking with and without heuristics, impossible problems |
 | [tests/test_localsearch.py](tests/test_localsearch.py) | 22 | Random states, the cost function (money, carbon, solar, both penalties), neighbours, hill climbing, random restarts and simulated annealing |
 | [tests/test_integration.py](tests/test_integration.py) | 5 | Every scenario in `data/scenarios/` loads and runs through the CSP, local search, controller and charts |
@@ -377,5 +379,13 @@ Each member owned one part of the system and its tests, and the parts were joine
 | Alex Rolff | CSP Scheduler & Search | *To be completed by Alex* | [roflalex](https://github.com/roflalex) |
 | Seanne Oriemo | Rule-Based Controller | Built the rule-based expert system: the forward-chaining rules with a written reason for each decision ([src/rules.py](src/rules.py)) and the battery controller that runs them across the day on top of the optimised schedule, within the supply limit ([src/controller.py](src/controller.py)), with their tests ([tests/test_rules.py](tests/test_rules.py), [tests/test_controller.py](tests/test_controller.py)). Set up the GitHub repository and co-wrote the proposal. | [SeanneDSAI](https://github.com/SeanneDSAI) |
 | Arshdip Chera | Local Search & Optimisation | *To be completed by Arshdip* | [AshACxx](https://github.com/AshACxx) |
-| Karl Ypil | Testing & Evaluation | Created unit tests for the CSP and local search algorithms, expanded the controller tests and added integration tests across all four seenarios. Created three addistional household scenarios and developed the evaluation script to compare algorithm performane, schedule validility, electricity costs, carbon emissions and optimality using exhaustive search | [Kpil06](https://github.com/Kpil06) |
+| Karl Ypil | Testing & Evaluation | Created unit tests for the CSP and local search algorithms, expanded the controller tests and added integration tests across all four scenarios. Created three additional household scenarios and developed the evaluation script to compare algorithm performance, schedule validity, electricity costs, carbon emissions and optimality using exhaustive search. | [Kpil06](https://github.com/Kpil06) |
 | Allen Lapitan | Integration & Documentation | Joined the parts into a working system: the menu ([main_cli.py](main_cli.py)), the scheduler ([src/scheduler.py](src/scheduler.py)), the charts and dashboard ([src/visualisation.py](src/visualisation.py)) and the evaluation charts ([src/evaluation_charts.py](src/evaluation_charts.py)), with their tests. Wrote this README and co-wrote the proposal. | [lentenamen](https://github.com/lentenamen) |
+
+## Use of Generative AI Tools
+
+As the assignment allows, generative AI tools were used and are acknowledged here. Each member is responsible for, and can explain, their own part.
+
+| Student | AI tools and what they were used for |
+|---|---|
+| Allen Lapitan | Claude Code was used to assist in integration, visualisations, debugging, writing tests, documentation and as a learning aid for explaining code, algorithms and advice for improving the project. |
