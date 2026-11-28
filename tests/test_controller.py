@@ -2,7 +2,7 @@
 Tests for the controller working on top of the optimised schedule, and for the
 supply-limit guard on grid charging.
 Run from the repository root:
-    python tests/test_controller_schedule.py   (or:  pytest tests/test_controller_schedule.py)
+    python tests/test_controller.py   (or:  pytest tests/test_controller.py)
 """
 
 import os
