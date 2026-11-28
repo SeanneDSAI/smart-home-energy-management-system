@@ -25,7 +25,7 @@ On the example household, the optimised schedule costs about 28% less than runni
 | Constraint satisfaction: node consistency, then backtracking with MRV and forward checking | [src/csp.py](src/csp.py) |
 | Local search: random-restart hill climbing and simulated annealing over cost + carbon | [src/localsearch.py](src/localsearch.py) |
 
-See [proposal.md](proposal.md) for the full problem description and design.
+See [proposal/proposal.md](proposal/proposal.md) for the full problem description and design.
 
 ## Required packages
 
@@ -100,7 +100,18 @@ To check the installation, run the tests with `pytest`. All 123 should pass.
 
 **Known limitation:** the schedule is chosen without the battery. The searches pick the appliance times first, and the controller then reacts to that schedule, so the battery's savings never change which schedule is picked.
 
-A schedule is a list of start slots, one per flexible appliance, in the order of `problem["names"]`. The CSP and the local search share this format, so `is_valid(problem, schedule)` can check a result from either.
+### AIMA problem formulation
+
+The system follows the AIMA approach from the labs: the problem is defined once by `make_problem(kb)` in [src/csp.py](src/csp.py), and the general algorithms (backtracking, hill climbing, simulated annealing) take it as input without knowing anything about appliances.
+
+| Element | In this system | Code |
+|---|---|---|
+| **Problem formulation** | Choose when each flexible appliance runs in a day of 48 half-hour slots, at the lowest cost and carbon, within its time window, the supply limit and quiet hours. Then decide what the battery does in each slot. | `make_problem` in [csp.py](src/csp.py) |
+| **State representation** | A schedule: a list with one start slot per flexible appliance. The CSP builds it up as a partial assignment `{appliance: start slot}`. The controller's state is the battery's charge in each slot. | [csp.py](src/csp.py), [controller.py](src/controller.py) |
+| **Actions** | CSP: give the next appliance a start slot from its domain. Local search: move one appliance to another start slot. Controller: charge from the grid, charge from solar, discharge, or do nothing. | `backtrack` ([csp.py](src/csp.py)), `generate_neighbours` ([localsearch.py](src/localsearch.py)), `run_day` ([controller.py](src/controller.py)) |
+| **Goal conditions** | Every appliance is placed in its time window, the grid supply limit is never exceeded, and no noisy appliance runs in quiet hours (`is_valid`). The local search also looks for the lowest cost. | `is_valid`, `cost` |
+| **Knowledge representation** | A knowledge graph with an `is_a` hierarchy (`FlexibleAppliance` and `FixedAppliance` are each an `Appliance`) and relations such as `power_kw` and `earliest_slot`, plus the tariff timetable, occupancy and hourly profiles. The facts true in each slot are strings for the rules. | [knowledge_base.py](src/knowledge_base.py) |
+| **Reasoning mechanism** | Backtracking with node consistency, MRV and forward checking finds valid schedules. Hill climbing and simulated annealing find the cheapest. Forward chaining over the rules decides the battery action and explains it. | [csp.py](src/csp.py), [localsearch.py](src/localsearch.py), [rules.py](src/rules.py) |
 
 ### Project structure
 
@@ -118,43 +129,26 @@ smart-home-energy-management-system/
 │       ├── high_solar/
 │       ├── no_solar_battery/
 │       └── restricted_supply/
-├── outputs/                  # everything the code generates
-│   ├── example/
-│   │   └── images/           # charts and dashboard for the example scenario
-│   ├── high_solar/
-│   │   └── images/
-│   ├── no_solar_battery/
-│   │   └── images/
-│   ├── restricted_supply/
-│   │   └── images/
-│   └── evaluation/
-│       ├── images/           # charts comparing the scenarios
-│       └── data/             # results.json, evaluation_results.txt
+├── outputs/                  # everything the code generates (images + data)
 ├── src/
 │   ├── __init__.py
-│   ├── knowledge_base.py     # loads scenarios, knowledge graph, queries, facts per slot
+│   ├── knowledge_base.py     # loads scenarios into the knowledge graph
 │   ├── rules.py              # rule set and forward chaining
-│   ├── controller.py         # runs the rules across the day, manages the battery
-│   ├── csp.py                # CSP model, constraints, backtracking with MRV + forward checking
-│   ├── localsearch.py        # cost function, hill climbing, simulated annealing
-│   ├── scheduler.py          # runs the baseline and both searches, picks the best schedule
+│   ├── controller.py         # runs the rules, decides the battery
+│   ├── csp.py                # CSP, backtracking, MRV, forward checking
+│   ├── localsearch.py        # cost function, hill climbing, annealing
+│   ├── scheduler.py          # runs the baseline and searches, picks the best
 │   ├── visualisation.py      # charts and dashboard for one scenario
 │   ├── evaluation.py         # compares the algorithms across every scenario
 │   └── evaluation_charts.py  # charts comparing the scenarios
 ├── tests/                    # what each file covers is under "Tests"
-│   ├── test_knowledge_base.py
-│   ├── test_rules.py
-│   ├── test_controller.py
-│   ├── test_csp.py
-│   ├── test_localsearch.py
-│   ├── test_scheduler.py
-│   ├── test_visualisation.py
-│   ├── test_evaluation_charts.py
-│   ├── test_integration.py   # every scenario through every module
-│   └── test_cli.py
+├── proposal/
+│   └── proposal.md           # problem description and design
+├── docs/                     # report
+├── presentation/             # slides for the demo
+├── assets/                   # images and other media
 ├── .gitignore
 ├── main_cli.py               # interactive menu
-├── proposal.md               # problem description and design
 ├── requirements.txt          # matplotlib, pytest
 └── README.md
 ```
@@ -191,7 +185,7 @@ python main_cli.py data/scenarios/<name>     # starts with any other scenario
 | 4 | Saves the charts and dashboard to `outputs/<scenario>/images/`, then offers to open them in a window. |
 | 5 | Lists every scenario in `data/scenarios/` and switches to the one you pick, without restarting. |
 
-The searches are random, so the menu uses a fixed seed (`SEED = 1` in [main_cli.py](main_cli.py)). Each run gives the same results, so the numbers in the report and the demo always match.
+The searches are random, so the menu uses a fixed seed (`SEED = 1` in [main_cli.py](main_cli.py)). Each run gives the same results, so the numbers in this README and the demo always match.
 
 ### Evaluation
 
@@ -211,6 +205,7 @@ The first run of `src.evaluation_charts` does the same searches and saves the nu
 
 ```bash
 python -m src.knowledge_base [scenario]           # summarise a scenario
+python -m src.csp                                 # first valid schedule found by backtracking, and how many there are
 python -m src.controller                          # battery controller for the example day
 python -m src.localsearch                         # random start, hill climbing, then random-restart hill climbing
 python -m src.visualisation [scenario] [out_dir]  # write charts (default out_dir: outputs/<scenario>/)
@@ -260,7 +255,7 @@ The optimised schedule scores about 28% lower than the baseline. It moves the EV
 00:00  soc= 6.25 kWh  demand= 0.3 kW  charge_grid  cheap night rate and the battery is below its overnight target (room kept for tomorrow's solar); ...
 01:00  soc=  7.0 kWh  demand= 0.3 kW  -            quiet hours, so do not run noisy appliances
 08:00  soc= 7.18 kWh  demand= 0.6 kW  charge_solar spare solar beyond the home's demand, with room in the battery
-17:00  soc= 9.56 kWh  demand= 0.8 kW  discharge    peak tariff, so importing now is costly; costly period and the battery has usable charge; ...
+17:00  soc= 9.94 kWh  demand= 0.8 kW  discharge    peak tariff, so importing now is costly; costly period and the battery has usable charge; ...
 ```
 
 ### Dashboard (menu option 4, example scenario)
@@ -279,25 +274,7 @@ Random-restart hill climbing found the true optimum in every scenario. Plain hil
 
 ### All generated files
 
-Option 4 in the menu, or `python -m src.visualisation`, writes these to `outputs/<scenario>/`:
-
-| File | Shows |
-|---|---|
-| `images/energy_use.png` | Demand by source (stacked) using the optimised schedule, with solar generation and the supply limit |
-| `images/electricity_price.png` | Tariff price over the day |
-| `images/carbon_intensity.png` | Grid carbon intensity over the day |
-| `images/battery.png` | Battery state of charge, with a marker for each controller action (only if the scenario has a battery) |
-| `images/schedule_cost.png` | Cost of the baseline against random-restart hill climbing and simulated annealing |
-| `images/dashboard.png` | All of the above on one page, with a headline of energy used, grid import and savings |
-
-`python -m src.evaluation_charts` writes these to `outputs/evaluation/`:
-
-| File | Shows |
-|---|---|
-| `images/savings_by_scenario.png` | Cost, carbon and grid energy for the "run as early as possible" baseline against the optimised schedule, in every scenario |
-| `images/algorithm_scaling.png` | How far plain hill climbing (one start), random-restart hill climbing and simulated annealing end from the true optimum in each scenario, and how many schedules the exhaustive search must check to find it |
-| `data/results.json` | The numbers both charts are drawn from |
-| `data/evaluation_results.txt` | Saved output of `src.evaluation` |
+For each scenario, `outputs/<scenario>/images/` holds the dashboard and its five charts: energy use, electricity price, carbon intensity, battery charge (if the scenario has a battery) and schedule cost. `outputs/evaluation/` holds the two evaluation charts above, the numbers they are drawn from (`data/results.json`) and the saved output of `src.evaluation` (`data/evaluation_results.txt`).
 
 ## Tests
 
@@ -309,18 +286,16 @@ There are 123 tests:
 
 | File | Tests | Covers |
 |---|---|---|
-| [tests/test_knowledge_base.py](tests/test_knowledge_base.py) | 15 | Time and slot conversion, wrapping past midnight, graph queries, tariff boundaries, solar and battery, bad input |
-| [tests/test_rules.py](tests/test_rules.py) | 21 | Each rule fires when it should and not otherwise, chaining, explanations, and the controller over a full day: demand, night charging, peak discharge, the battery staying within limits, and a house with no battery |
-| [tests/test_controller.py](tests/test_controller.py) | 10 | The controller on top of the optimised schedule: scheduled appliances count towards demand, a wrong-length schedule is rejected, grid charging never breaks the supply limit, and discharge covers only what the grid would supply, in every scenario |
-| [tests/test_csp.py](tests/test_csp.py) | 30 | Start-time domains (including past midnight), quiet hours, the supply limit with solar, node consistency, MRV, forward checking, backtracking with and without heuristics, impossible problems |
-| [tests/test_localsearch.py](tests/test_localsearch.py) | 22 | Random states, the cost function (money, carbon, solar, both penalties), neighbours, hill climbing, random restarts and simulated annealing |
-| [tests/test_integration.py](tests/test_integration.py) | 5 | Every scenario in `data/scenarios/` loads and runs through the CSP, local search, controller and charts |
-| [tests/test_visualisation.py](tests/test_visualisation.py) | 3 | Demand adds up and wraps past midnight, and every chart is written to `images/` |
-| [tests/test_scheduler.py](tests/test_scheduler.py) | 4 | The baseline comes first, every schedule is valid, the searches beat the baseline, and the baseline is never picked as the best schedule |
-| [tests/test_evaluation_charts.py](tests/test_evaluation_charts.py) | 6 | Both evaluation charts are written to `images/`, saved results are reused (and rerun on `--refresh`), and the example scenario's numbers are sensible |
-| [tests/test_cli.py](tests/test_cli.py) | 7 | The menu quits, options 1–3 run, and option 5 lists and switches scenarios, rejects a bad choice, and sends each scenario's charts to its own folder |
-
-All of them except `test_visualisation.py`, `test_scheduler.py`, `test_evaluation_charts.py` and `test_cli.py` also run without pytest, e.g. `python tests/test_rules.py`.
+| [test_knowledge_base.py](tests/test_knowledge_base.py) | 15 | Time slots, graph queries, tariffs, bad input |
+| [test_rules.py](tests/test_rules.py) | 21 | Each rule, chaining, explanations, a full day |
+| [test_controller.py](tests/test_controller.py) | 10 | Battery on top of the schedule, supply limit |
+| [test_csp.py](tests/test_csp.py) | 30 | Domains, constraints, MRV, forward checking, backtracking |
+| [test_localsearch.py](tests/test_localsearch.py) | 22 | Cost function, neighbours, hill climbing, annealing |
+| [test_scheduler.py](tests/test_scheduler.py) | 4 | Every schedule is valid, the searches beat the baseline |
+| [test_visualisation.py](tests/test_visualisation.py) | 3 | Demand totals, every chart is written |
+| [test_evaluation_charts.py](tests/test_evaluation_charts.py) | 6 | Evaluation charts, saved results reused |
+| [test_cli.py](tests/test_cli.py) | 7 | Menu options and switching scenario |
+| [test_integration.py](tests/test_integration.py) | 5 | Every scenario through every module |
 
 GitHub Actions ([.github/workflows/tests.yml](.github/workflows/tests.yml)) runs the full suite on Python 3.10 and 3.12 for every push and pull request to `main`.
 
@@ -368,6 +343,18 @@ A scenario is a folder holding four JSON files. Times are `"HH:MM"` strings on t
 The example prices are illustrative and follow the structure of Irish smart time-of-use tariffs.
 
 To add a scenario, copy `data/scenarios/example/` to a new folder and edit the files. A flexible appliance whose time window is shorter than its run time is rejected when the problem is built.
+
+## Changes from the proposal
+
+All four techniques in the [proposal](proposal/proposal.md) were built, but some design details changed:
+
+1. **One start time per appliance**, not on/off in every slot. Appliances like a dishwasher can't pause mid-cycle, the search space is smaller, and the CSP and local search share one schedule format.
+2. **The battery is run by the controller**, not the search, so every battery decision has a written reason. As a result, the battery doesn't affect which schedule is picked (see the known limitation above).
+3. **Every appliance runs.** Each one is a task the household needs done, so the system decides when, not whether.
+4. **Local search uses penalties** instead of searching only the CSP's valid schedules. It can pass through invalid schedules on the way to better ones, and it still reaches the true optimum in every scenario.
+5. **The EV is scheduled**, not controlled by a rule. Solar is in the cost function, so the search moves the EV charger into sunny hours when that is cheaper.
+6. **Discharge depends on the battery's reserve**, not a 50% threshold, so more stored energy is used at peak times.
+7. **Plain functions instead of the AIMA lab classes.** The code keeps the AIMA split between problem and algorithm: `make_problem` defines the problem once, and every algorithm takes it as input (see [AIMA problem formulation](#aima-problem-formulation)). It uses a dictionary rather than the lab's `Problem` and `Node` classes, which kept each part small and easy to test.
 
 ## Team contribution statement
 
