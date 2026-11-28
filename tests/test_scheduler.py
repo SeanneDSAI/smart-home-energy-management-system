@@ -12,9 +12,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from src.knowledge_base import load_knowledge_base                 # noqa: E402
-from src.csp import make_problem, is_valid                         # noqa: E402
-from src.scheduler import (solve_all, schedule_costs, best_schedule,  # noqa: E402
+from src.knowledge_base import load_knowledge_base                
+from src.csp import make_problem, is_valid                        
+from src.scheduler import (solve_all, schedule_costs, best_schedule, 
                            BASELINE)
 
 PROBLEM = make_problem(load_knowledge_base(os.path.join(ROOT, "data", "scenarios", "example")))

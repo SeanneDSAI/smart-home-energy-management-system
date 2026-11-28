@@ -13,7 +13,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import main_cli                                               # noqa: E402
+import main_cli                                               
 
 
 def run_menu(monkeypatch, capsys, inputs):

@@ -10,8 +10,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from src.rules import RULES, forward_chain                 # noqa: E402
-from src.knowledge_base import load_knowledge_base          # noqa: E402
+from src.rules import RULES, forward_chain             
+from src.knowledge_base import load_knowledge_base      
 from src.controller import run_day, household_demand_kw                          
 # noqa: E402
 
