@@ -56,26 +56,17 @@ To check the installation, run the tests with `pytest`. All 123 should pass.
 
 ## System architecture
 
-```text
-   data/scenarios/<name>/
-             │
-             ▼
-     knowledge_base.py
-       │           │
-       ▼           ▼
-    csp.py      rules.py
-       │           │
-       ▼           ▼
- localsearch.py  controller.py
-       │           │
-       ▼           │
-  scheduler.py     │
-       │           │
-       ▼           ▼
-     visualisation.py
-             │
-             ▼
-        main_cli.py
+```mermaid
+flowchart TD
+    D[data/scenarios] --> KB[knowledge_base.py]
+    KB --> CSP[csp.py]
+    KB --> R[rules.py]
+    CSP --> LS[localsearch.py]
+    LS --> S[scheduler.py]
+    R --> C[controller.py]
+    S --> V[visualisation.py]
+    C --> V
+    V --> M[main_cli.py]
 ```
 
 | Module | Role |
