@@ -64,8 +64,14 @@ def cost(problem, state):
 
     # demand in every slot = background + the appliances we are scheduling
     demand = list(problem["background"])
+    
+    # go through all the slots, i is the number and start is the actual start time of the slot
     for i, start in enumerate(state):
+        
+        # go through each half hour slot the appliance is runnijng for 
         for step in range(problem["duration"][i]):
+            
+            # adding steps to the appliance ex EV starts at 30, duration is 5, slot becomes 35
             demand[(start + step) % SLOTS_PER_DAY] += problem["power"][i]
     
     money = 0.0         # Total electricity cost
@@ -105,11 +111,12 @@ def generate_neighbours(problem, state):
         the point is to pick the cheapest slot for every appliance"""
     neighbours = []
 
-    # Iterating through every state
+    # Iterating through every state 0 = washing machine, 1 = dishwasher
     for i in range(len(state)):
 
         # Checking which slots the appliance can start at 
         for slot in problem["domains"][i]:
+            
             #If the current slot is not equal to the neighoubour switch it with the new one
             if slot != state[i]:
                 new_state = list(state)      # copy, so state is not changed
@@ -122,22 +129,34 @@ def hill_climbing(problem, start_state):
     Improve a schedule by repeatedly moving to its cheapest neighbour.
     Stops when no neighbour is cheaper (a local minimum).
     """
-    
+    # Current schedule rn
     current = start_state
     
     while True:
+        
+        # list every schedule one move away from the current one (72 of them)
         neighbours = generate_neighbours(problem, current)
         
+        # first slot is the best, another neighbour has to beat it 
         best = current 
+        
+        # what it costs 
         best_cost = cost(problem, current)
         
+        # pricing the neighbour 
         for neighbour in neighbours:
             neighbour_cost = cost(problem, neighbour)
             
+            # is it cheaper than the cheapest so far
             if neighbour_cost < best_cost:
+                
+                # remember this schedule 
                 best = neighbour
+                
+                #remember this cost too
                 best_cost = neighbour_cost
         
+        # if nothing beat the current schedule
         if best == current:
             return current
         
@@ -149,49 +168,68 @@ def random_restarting_hillclimbing(problem, restarts = 20):
     best = None
     best_cost = float("inf")
 
+    #repeat 20 times 
     for _ in range (restarts):
-
+        
+        # start hill climbing at a random state 
         solution = hill_climbing(problem, random_state(problem))
+        
+        # get the cost of the schedule
         solution_cost  = cost(problem, solution)
 
+        # keep it only if it's cheaper than the best from the earlier restarts
         if solution_cost < best_cost:
             best = solution
             best_cost = solution_cost
-
+    # the cheapest schedule found across all 20 runs
     return best
 
 
 #BONUS ALGORITHM ADDING ANNEALING FOR COMPARISON
 
+
+# how "hot" it starts: willing to accept worse schedules
 START_TEMP = 0.5
+
+# each round the temperature is multiplied by this (cools by 5%)
 COOLING = 0.95
+
+# stop once it's this cold
 STOP_TEMP = 0.001
 
 def simulated_annealing(problem, start_state):
     """Sometimes accept a WORSE neighbour, less often as the temperature falls."""
+    # the schedule we're on now
     current = start_state
+    
+    # the best schedule seen at any point (never lost)
     best = current
     temp = START_TEMP
 
+    # about 122 rounds, until it has cooled enough
     while temp > STOP_TEMP:
 
         neighbours = generate_neighbours(problem, current)
+        # no appliance can move, so there's nothing to try
         if not neighbours:
             return current      
 
+        # ONE random neighbour, not the best one
         neighbour = random.choice(neighbours)
         delta = cost(problem, neighbour) - cost(problem, current)
-
+        # delta < 0: neighbour is cheaper.  delta > 0: neighbour is worse
+        
         # always accept an improvement; accept a worse move with probability e^(-delta/T)
         if delta < 0 or random.random() < math.exp(-delta / temp):
             current = neighbour
 
+        # keep a record of the best schedule ever visited, even if we wander away later
         if cost(problem, current) < cost(problem, best):
             best = current
 
         temp = temp * COOLING
 
-    return best
+    return best  # best schedule seen, not necessarily the last one
 
 
 
