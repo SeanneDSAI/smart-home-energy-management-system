@@ -377,3 +377,4 @@ As the assignment allows, generative AI tools were used and are acknowledged her
 |---|---|
 | Allen Lapitan | Claude Code was used to assist in integration, visualisations, debugging, writing tests, documentation and as a learning aid for explaining code, algorithms and advice for improving the project. |
 | Seanne Oriemo | Claude was used to assist in drafting and reviewing the rule-based controller and its rules ([src/rules.py](src/rules.py), [src/controller.py](src/controller.py)), writing tests, debugging, Git and GitHub workflows and as a learning aid for explaining forward chaining, constraint satisfaction and local search. |
+| Karl Ypil | ChatGPT was used to assist with developing unit and integration tests, planning household scenarios, writing the evaluation script and debugging. It was also used as a learning aid to explain algorithms, interpret evaluation results and provide guidance on Git and GitHub workflows. |
