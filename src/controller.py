@@ -154,9 +154,9 @@ def print_day(kb, schedule=None):
             continue
         hh, mm = row["slot"] // 2, "30" if row["slot"] % 2 else "00"
         action = row["battery_action"] or "-"
-        why = "; ".join(because for _, because in row["why"])
-        print(f"{hh:02d}:{mm}  soc={row['soc_kwh']:>5} kWh  demand={row['demand_kw']:>4} kW  "
-              f"{action:<12} {why}")
+        why = "\n       - ".join(because for _, because in row["why"])
+        print(f"{hh:02d}:{mm}  battery={row['soc_kwh']:5.2f} kWh  demand={row['demand_kw']:4.1f} kW  "
+              f"{action}\n       - {why}\n")
 
 
 if __name__ == "__main__":
