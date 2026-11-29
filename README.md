@@ -376,3 +376,4 @@ As the assignment allows, generative AI tools were used and are acknowledged her
 | Student | AI tools and what they were used for |
 |---|---|
 | Allen Lapitan | Claude Code was used to assist in integration, visualisations, debugging, writing tests, documentation and as a learning aid for explaining code, algorithms and advice for improving the project. |
+| Alex Rolff | Claude Code was used as a learning aid for explaining algorithms and an assistance in fixing bugs and optimising code
