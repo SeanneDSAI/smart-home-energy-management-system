@@ -24,19 +24,6 @@ SEED = 1
 # What can go wrong loading a scenario: missing files, bad values, missing keys
 LOAD_ERRORS = (OSError, ValueError, KeyError)
 
-MENU = """
-=======================================
- Scenario: {scenario}
----------------------------------------
- 1  Show the scenario
- 2  Find the best schedule
- 3  Run the battery controller
- 4  Make charts (saved to {outputs}/)
- 5  Switch scenario
- q  Quit
-======================================="""
-
-
 def ask(prompt, default=""):
     """input() that returns the default on a blank answer (or Ctrl+D)."""
     try:
@@ -85,19 +72,19 @@ def find_best_schedule(session):
     session["schedules"] = schedules
     costs = schedule_costs(problem, schedules)
 
-    print("\n  %-30s %8s  %s" % ("Schedule", "Cost", "Valid"))
+    print(f"\n  {'Schedule':<30} {'Cost':>8}  Valid")
     for name, schedule in schedules.items():
-        print("  %-30s %8.3f  %s" % (name, costs[name],
-                                     "yes" if is_valid(problem, schedule) else "NO"))
+        valid = "yes" if is_valid(problem, schedule) else "NO"
+        print(f"  {name:<30} {costs[name]:8.3f}  {valid}")
 
     winner = best_schedule(costs)
     times = schedule_to_times(problem, schedules[winner])
-    print("\nBest schedule (%s):" % winner)
-    print("\n  %-18s %6s  %s" % ("Appliance", "kW", "Runs"))
+    print(f"\nBest schedule ({winner}):")
+    print(f"\n  {'Appliance':<18} {'kW':>6}  Runs")
     for i, name in enumerate(problem["names"]):
         start, finish = times[name]
         noisy = "  (noisy)" if problem["noisy"][i] else ""
-        print("  %-18s %6.1f  %s-%s%s" % (name, problem["power"][i], start, finish, noisy))
+        print(f"  {name:<18} {problem['power'][i]:6.1f}  {start}-{finish}{noisy}")
 
 
 def run_controller(session):
@@ -113,10 +100,10 @@ def run_controller(session):
         winner = best_schedule(schedule_costs(problem, session["schedules"]))
         schedule = session["schedules"][winner]
         times = schedule_to_times(problem, schedule)
-        print("\nUsing the best schedule (%s):" % winner)
+        print(f"\nUsing the best schedule ({winner}):")
         for name in problem["names"]:
             start, finish = times[name]
-            print("  %-18s %s-%s" % (name, start, finish))
+            print(f"  {name:<18} {start}-{finish}")
 
     print("\nBattery controller (slots where it acts or gives advice):\n")
     print_day(session["kb"], schedule)
@@ -135,9 +122,9 @@ def make_charts(session):
         else:
             session["schedules"] = {}
     images = make_all(session["kb"], session["outputs"], session["schedules"])
-    print("\nSaved to %s:" % session["outputs"])
+    print(f"\nSaved to {session['outputs']}:")
     for number, path in enumerate(images, 1):
-        print("  %d  images/%s" % (number, os.path.basename(path)))
+        print(f"  {number}  images/{os.path.basename(path)}")
 
     while True:
         choice = ask("\nShow a chart? Number, 'a' for all, Enter to skip: ").lower()
@@ -148,7 +135,7 @@ def make_charts(session):
         elif choice.isdigit() and 1 <= int(choice) <= len(images):
             picked = [images[int(choice) - 1]]
         else:
-            print("Pick a number from 1 to %d." % len(images))
+            print(f"Pick a number from 1 to {len(images)}.")
             continue
         # One window per chart; plt.show() waits until they are all closed
         for path in picked:
@@ -166,21 +153,22 @@ def switch_scenario(session):
     current = os.path.basename(session["name"])
     print("\nScenarios:")
     for number, name in enumerate(names, 1):
-        print("  %d  %s%s" % (number, name, "  (current)" if name == current else ""))
+        marker = "  (current)" if name == current else ""
+        print(f"  {number}  {name}{marker}")
 
     choice = ask("\nPick a scenario number, Enter to keep the current one: ")
     if not choice:
         return
     if not (choice.isdigit() and 1 <= int(choice) <= len(names)):
-        print("Pick a number from 1 to %d." % len(names))
+        print(f"Pick a number from 1 to {len(names)}.")
         return
     folder = os.path.join(SCENARIOS, names[int(choice) - 1])
     try:
         session.update(load_session(folder))
     except LOAD_ERRORS as error:
-        print("Could not load scenario '%s': %s" % (names[int(choice) - 1], error))
+        print(f"Could not load scenario '{names[int(choice) - 1]}': {error}")
         return
-    print("Switched to %s." % session["name"])
+    print(f"Switched to {session['name']}.")
 
 
 ACTIONS = {"1": show_scenario, "2": find_best_schedule, "3": run_controller,
@@ -196,19 +184,28 @@ def main():
     try:
         session = load_session(folder)
     except LOAD_ERRORS as error:
-        print("Could not load scenario '%s': %s" % (folder, error))
+        print(f"Could not load scenario '{folder}': {error}")
         return 1
 
     while True:
-        print(MENU.format(scenario=session["name"],
-                          outputs=os.path.relpath(session["outputs"], ROOT).replace(os.sep, "/")))
+        outputs = os.path.relpath(session["outputs"], ROOT).replace(os.sep, "/")
+        print(f"\n======================================="
+              f"\n Scenario: {session['name']}"
+              f"\n---------------------------------------"
+              f"\n 1  Show the scenario"
+              f"\n 2  Find the best schedule"
+              f"\n 3  Run the battery controller"
+              f"\n 4  Make charts (saved to {outputs}/)"
+              f"\n 5  Switch scenario"
+              f"\n q  Quit"
+              f"\n=======================================")
         choice = ask("Choose an option: ").lower()
         if choice in ("q", "quit", "exit"):
             print("Bye!")
             return 0
         action = ACTIONS.get(choice)
         if action is None:
-            print("Unknown option '%s'." % choice)
+            print(f"Unknown option '{choice}'.")
             continue
         random.seed(SEED)
         try:
