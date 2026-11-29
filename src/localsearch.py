@@ -168,49 +168,68 @@ def random_restarting_hillclimbing(problem, restarts = 20):
     best = None
     best_cost = float("inf")
 
+    #repeat 20 times 
     for _ in range (restarts):
-
+        
+        # start hill climbing at a random state 
         solution = hill_climbing(problem, random_state(problem))
+        
+        # get the cost of the schedule
         solution_cost  = cost(problem, solution)
 
+        # keep it only if it's cheaper than the best from the earlier restarts
         if solution_cost < best_cost:
             best = solution
             best_cost = solution_cost
-
+    # the cheapest schedule found across all 20 runs
     return best
 
 
 #BONUS ALGORITHM ADDING ANNEALING FOR COMPARISON
 
+
+# how "hot" it starts: willing to accept worse schedules
 START_TEMP = 0.5
+
+# each round the temperature is multiplied by this (cools by 5%)
 COOLING = 0.95
+
+# stop once it's this cold
 STOP_TEMP = 0.001
 
 def simulated_annealing(problem, start_state):
     """Sometimes accept a WORSE neighbour, less often as the temperature falls."""
+    # the schedule we're on now
     current = start_state
+    
+    # the best schedule seen at any point (never lost)
     best = current
     temp = START_TEMP
 
+    # about 122 rounds, until it has cooled enough
     while temp > STOP_TEMP:
 
         neighbours = generate_neighbours(problem, current)
+        # no appliance can move, so there's nothing to try
         if not neighbours:
             return current      
 
+        # ONE random neighbour, not the best one
         neighbour = random.choice(neighbours)
         delta = cost(problem, neighbour) - cost(problem, current)
-
+        # delta < 0: neighbour is cheaper.  delta > 0: neighbour is worse
+        
         # always accept an improvement; accept a worse move with probability e^(-delta/T)
         if delta < 0 or random.random() < math.exp(-delta / temp):
             current = neighbour
 
+        # keep a record of the best schedule ever visited, even if we wander away later
         if cost(problem, current) < cost(problem, best):
             best = current
 
         temp = temp * COOLING
 
-    return best
+    return best  # best schedule seen, not necessarily the last one
 
 
 
