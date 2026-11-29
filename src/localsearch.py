@@ -156,11 +156,11 @@ def simulated_annealing(problem, start_state):
 
     while temp > STOP_TEMP:
 
-        neighbours = generate_neighbours(problem,current)
+        neighbours = generate_neighbours(problem, current)
         if not neighbours:
-            return current 
+            return current
 
-        neighbour = random.choice(generate_neighbours(problem, current))
+        neighbour = random.choice(neighbours)
         delta = cost(problem, neighbour) - cost(problem, current)
 
         # always accept an improvement; accept a worse move with probability e^(-delta/T)
