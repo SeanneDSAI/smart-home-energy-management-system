@@ -57,30 +57,39 @@ To check the installation, run the tests with `pytest`. All 123 should pass.
 ## System architecture
 
 ```text
-  data/scenarios/<name>/          four JSON files: appliances, home, occupancy, tariff
-            │
-            ▼
-  knowledge_base.py               knowledge graph + the facts true in each slot
-       │              │
-       ▼              ▼
-  csp.py            rules.py      forward chaining over the facts
-  the problem,        │
-  its constraints     ▼
-       │            controller.py battery decision + reason for each half hour
-       ▼              │
-  localsearch.py      │           cost function, hill climbing, simulated annealing
-       │              │
-       ▼              │
-  scheduler.py        │           baseline + both searches, picks the best schedule
-       │              │
-       ▼              ▼
-  visualisation.py                charts and dashboard for one scenario
-       │
-       ▼
-  main_cli.py                     interactive menu that ties it all together
-
-  evaluation.py, evaluation_charts.py   compare the algorithms across every scenario
+   data/scenarios/<name>/
+             │
+             ▼
+     knowledge_base.py
+       │           │
+       ▼           ▼
+    csp.py      rules.py
+       │           │
+       ▼           ▼
+ localsearch.py  controller.py
+       │           │
+       ▼           │
+  scheduler.py     │
+       │           │
+       ▼           ▼
+     visualisation.py
+             │
+             ▼
+        main_cli.py
 ```
+
+| Module | Role |
+|---|---|
+| `data/scenarios/<name>/` | Four JSON files: appliances, home, occupancy, tariff |
+| `knowledge_base.py` | Knowledge graph + the facts true in each slot |
+| `csp.py` | The problem and its constraints |
+| `rules.py` | Forward chaining over the facts |
+| `controller.py` | Battery decision + reason for each half hour |
+| `localsearch.py` | Cost function, hill climbing, simulated annealing |
+| `scheduler.py` | Baseline + both searches, picks the best schedule |
+| `visualisation.py` | Charts and dashboard for one scenario |
+| `main_cli.py` | Interactive menu that ties it all together |
+| `evaluation.py`, `evaluation_charts.py` | Compare the algorithms across every scenario (outside the main flow) |
 
 ### How the pieces fit
 
