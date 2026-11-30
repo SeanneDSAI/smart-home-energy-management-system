@@ -9,7 +9,10 @@ For a scenario they are saved in outputs/<scenario>/:
   images/battery.png            battery state of charge and the controller's actions
                                 (only when the scenario has a battery)
   images/schedule_cost.png      daily cost of the baseline vs the optimised schedules
-  images/dashboard.png          all of the above on one page
+  images/energy_comparison.png  energy use under the baseline and the optimised
+                                schedule, side by side on the same power axis
+  images/dashboard.png          all of the above on one page, with the energy
+                                comparison across the top
 
 Each chart is drawn by one draw_* function that paints onto an axis, so the same
 code makes both the single-chart PNG and its panel in the dashboard.
@@ -104,7 +107,7 @@ def time_axis(ax, title, ylabel):
     ax.grid(axis="y", alpha=0.3)
 
 
-def draw_energy(ax, problem, sources, rows):
+def draw_energy(ax, problem, sources, rows, title="Energy use over the day", legend=True):
     """Demand by source as stacked bars, with solar and the supply limit."""
     bottom = [0.0] * SLOTS_PER_DAY
     for colour, (name, load) in zip(COLOURS, sources.items()):
@@ -115,8 +118,28 @@ def draw_energy(ax, problem, sources, rows):
             color="black", linewidth=2, label="Solar generation")
     ax.axhline(problem["supply_limit"], color="grey", linestyle="--",
                label="Supply limit (%.0f kW)" % problem["supply_limit"])
-    time_axis(ax, "Energy use over the day", "Power (kW)")
-    ax.legend(loc="upper left", fontsize=8)
+    time_axis(ax, title, "Power (kW)")
+    if legend:
+        ax.legend(loc="upper left", fontsize=8)
+
+
+def draw_energy_comparison(axes, problem, baseline, best):
+    """Energy use for the baseline and the optimised schedule, side by side on a
+    shared power axis so appliance shifts can be compared directly.
+    baseline, best: (label, sources, rows, cost score) for each schedule."""
+    for ax, (label, sources, rows, score), legend in zip(axes, (baseline, best), (True, False)):
+        from_grid = sum(r["grid_import_kw"] for r in rows) * SLOT_HOURS
+        title = "%s\n%.1f kWh from the grid  |  cost score %.3f" % (label, from_grid, score)
+        draw_energy(ax, problem, sources, rows, title=title, legend=legend)
+
+
+def save_energy_comparison(path, problem, baseline, best):
+    """The baseline vs optimised energy chart on its own figure."""
+    fig, axes = plt.subplots(1, 2, figsize=(16, 5), sharey=True)
+    draw_energy_comparison(axes, problem, baseline, best)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
 
 
 def draw_step(ax, rows, column, title, ylabel):
@@ -181,13 +204,20 @@ def save_single(path, size, draw, *args):
     plt.close(fig)
 
 
-def plot_dashboard(kb, problem, sources, rows, costs, path):
-    """One page: energy use across the top, then price and carbon, then the
-    battery and the schedule costs, under a headline with the key numbers.
-    costs: {schedule name: cost score}, the baseline first."""
+def plot_dashboard(kb, problem, sources, rows, costs, path, baseline=None, best=None):
+    """One page: energy use across the top (baseline vs optimised when there are
+    schedules to compare), then price and carbon, then the battery and the
+    schedule costs, under a headline with the key numbers.
+    costs: {schedule name: cost score}, the baseline first.
+    baseline, best: (label, sources, rows, cost score), as for draw_energy_comparison."""
     fig = plt.figure(figsize=(16, 13))
     grid = fig.add_gridspec(3, 2, height_ratios=[1.4, 1, 1])
-    draw_energy(fig.add_subplot(grid[0, :]), problem, sources, rows)
+    if baseline and best:
+        left = fig.add_subplot(grid[0, 0])
+        right = fig.add_subplot(grid[0, 1], sharey=left)
+        draw_energy_comparison([left, right], problem, baseline, best)
+    else:
+        draw_energy(fig.add_subplot(grid[0, :]), problem, sources, rows)
     draw_price(fig.add_subplot(grid[1, 0]), rows)
     draw_carbon(fig.add_subplot(grid[1, 1]), rows)
     draw_battery(fig.add_subplot(grid[2, 0]), kb, rows)
@@ -220,10 +250,17 @@ def make_all(kb, out_dir, schedules):
     os.makedirs(images, exist_ok=True)
     problem = make_problem(kb)
     costs, best = {}, []
+    baseline_panel = best_panel = None
     if schedules:
         costs = schedule_costs(problem, schedules)
-        best = schedules[best_schedule(costs)]
+        best_name = best_schedule(costs)
+        best = schedules[best_name]
     problem, sources, rows = day_data(kb, best, problem)
+    if schedules:
+        base_name = next(iter(schedules))           # the baseline is always first
+        _, base_sources, base_rows = day_data(kb, schedules[base_name], problem)
+        baseline_panel = ("Baseline: " + base_name, base_sources, base_rows, costs[base_name])
+        best_panel = ("Optimised: " + best_name, sources, rows, costs[best_name])
 
     paths = []
 
@@ -238,7 +275,9 @@ def make_all(kb, out_dir, schedules):
         save_single(out("battery.png"), (11, 4), draw_battery, kb, rows)
     if costs:
         save_single(out("schedule_cost.png"), (8, 3), draw_cost, costs)
-    plot_dashboard(kb, problem, sources, rows, costs, out("dashboard.png"))
+        save_energy_comparison(out("energy_comparison.png"), problem, baseline_panel, best_panel)
+    plot_dashboard(kb, problem, sources, rows, costs, out("dashboard.png"),
+                   baseline_panel, best_panel)
     return paths
 
 

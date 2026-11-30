@@ -46,5 +46,6 @@ def test_demand_wraps_past_midnight():
 def test_make_all_writes_charts(tmp_path):
     make_all(KB, str(tmp_path), schedules={"baseline": BASELINE, "hill": BASELINE})
     for name in ("energy_use.png", "electricity_price.png", "carbon_intensity.png",
-                 "battery.png", "schedule_cost.png", "dashboard.png"):
+                 "battery.png", "schedule_cost.png", "energy_comparison.png",
+                 "dashboard.png"):
         assert (tmp_path / "images" / name).exists()
