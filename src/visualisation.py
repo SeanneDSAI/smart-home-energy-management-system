@@ -207,7 +207,7 @@ def save_single(path, size, draw, *args):
 def plot_dashboard(kb, problem, sources, rows, costs, path, baseline=None, best=None):
     """One page: energy use across the top (baseline vs optimised when there are
     schedules to compare), then price and carbon, then the battery and the
-    schedule costs, under a headline with the key numbers.
+    schedule costs, under a headline with the best schedule's saving.
     costs: {schedule name: cost score}, the baseline first.
     baseline, best: (label, sources, rows, cost score), as for draw_energy_comparison."""
     fig = plt.figure(figsize=(16, 13))
@@ -223,15 +223,13 @@ def plot_dashboard(kb, problem, sources, rows, costs, path, baseline=None, best=
     draw_battery(fig.add_subplot(grid[2, 0]), kb, rows)
     draw_cost(fig.add_subplot(grid[2, 1]), costs)
 
-    used = sum(r["total_demand_kw"] for r in rows) * SLOT_HOURS
-    from_grid = sum(r["grid_import_kw"] for r in rows) * SLOT_HOURS
-    headline = "%.1f kWh used  |  %.1f kWh from the grid after solar" % (used, from_grid)
+    title = "SHEMS dashboard"
     if costs:
         values = list(costs.values())
         saving = values[0] - min(values[1:] or values)
-        headline += "  |  best schedule saves %.2f (%.0f%%) on the baseline" % (
+        title += "\nBest schedule saves %.2f (%.0f%%) on the baseline" % (
             saving, 100 * saving / values[0])
-    fig.suptitle("SHEMS dashboard\n" + headline, fontsize=14, fontweight="bold")
+    fig.suptitle(title, fontsize=14, fontweight="bold")
 
     fig.tight_layout()
     fig.savefig(path, dpi=150)
